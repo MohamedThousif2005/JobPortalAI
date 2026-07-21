@@ -1,0 +1,62 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & Output directories
+target/
+dist/
+dist-ssr/
+build/
+out/
+uploads/
+
+# Environment & Confidential Configuration files
+.env
+.env.local
+.env.*.local
+!.env.example
+
+application.properties
+application-*.properties
+!application.properties.example
+!application-example.properties
+application.yml
+application.yaml
+
+# Certificates and Secrets
+*.pem
+*.key
+*.keystore
+*.p12
+*.pfx
+
+# Maven / Gradle wrappers & logs
+.mvn/
+mvnw
+mvnw.cmd
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE & Editor files
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+.apt_generated/
+.factorypath
+
+# Operating System files
+.DS_Store
+Thumbs.db
