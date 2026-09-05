@@ -113,25 +113,42 @@ public class AuthService {
             .build();
     }
     
+    @Transactional
     public AuthResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(request.getEmail())
             .orElseThrow(() -> new com.aicareer.exception.BadRequestException("Invalid email or password"));
 
-        String statusName = user.getStatus() != null ? user.getStatus().getName() : "PENDING";
-        if ("PENDING".equals(statusName)) {
+        boolean isRecruiter = user.getRoles() != null && user.getRoles().stream()
+            .anyMatch(r -> "RECRUITER".equalsIgnoreCase(r.getName()));
+
+        String statusName = user.getStatus() != null ? user.getStatus().getName() : "APPROVED";
+        
+        if (isRecruiter && "PENDING".equals(statusName)) {
             throw new com.aicareer.exception.BadRequestException("Your recruiter account is waiting for admin approval.");
-        } else if ("REJECTED".equals(statusName)) {
+        } else if (isRecruiter && "REJECTED".equals(statusName)) {
             throw new com.aicareer.exception.BadRequestException("Your recruiter account has been rejected. Please contact support.");
-        } else if (!user.getEnabled() && user.getEmailVerificationToken() != null) {
+        }
+
+        boolean isEnabled = user.getEnabled() == null || user.getEnabled();
+        boolean isActive = user.getIsActive() == null || user.getIsActive();
+        boolean isBlocked = Boolean.TRUE.equals(user.getIsBlocked());
+
+        if (!isEnabled && user.getEmailVerificationToken() != null) {
             throw new com.aicareer.exception.BadRequestException(
                 "Your account is not verified yet. Please enter the OTP sent to your email.");
-        } else if (!user.getIsActive() || user.getIsBlocked() || !user.getEnabled()) {
+        } else if (!isActive || isBlocked || !isEnabled) {
             throw new com.aicareer.exception.BadRequestException("Your account has been disabled. Please contact support.");
         }
 
-        Authentication authentication = authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
-        );
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+            );
+        } catch (org.springframework.security.core.AuthenticationException e) {
+            log.warn("Authentication failed for user {}: {}", request.getEmail(), e.getMessage());
+            throw new com.aicareer.exception.BadRequestException("Invalid email or password");
+        }
         
         SecurityContextHolder.getContext().setAuthentication(authentication);
         
@@ -143,7 +160,9 @@ public class AuthService {
         String refreshToken = jwtTokenProvider.generateRefreshToken(request.getEmail());
         
         Set<String> roles = new HashSet<>();
-        user.getRoles().forEach(role -> roles.add(role.getName()));
+        if (user.getRoles() != null) {
+            user.getRoles().forEach(role -> roles.add(role.getName()));
+        }
         
         return AuthResponse.builder()
             .userId(user.getId())
@@ -153,10 +172,11 @@ public class AuthService {
             .firstName(user.getFirstName())
             .lastName(user.getLastName())
             .roles(roles)
-            .approvalStatus(user.getStatus() != null ? user.getStatus().getName() : "APPROVED")
+            .approvalStatus(statusName)
             .message("Login successful")
             .build();
     }
+
     
     public AuthResponse refreshToken(String refreshToken) {
         if (refreshToken != null && refreshToken.startsWith("Bearer ")) {

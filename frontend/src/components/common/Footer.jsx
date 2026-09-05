@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Github, Twitter, Linkedin, Mail, Phone, MapPin } from 'lucide-react';
+import { GitFork, Globe, Briefcase, Mail, Phone, MapPin } from 'lucide-react';
 
 const Footer = () => {
   return (
@@ -64,13 +64,13 @@ const Footer = () => {
           </p>
           <div className="flex space-x-4 mt-4 md:mt-0">
             <a href="#" className="text-secondary-400 hover:text-primary-600 dark:hover:text-primary-400">
-              <Github className="w-5 h-5" />
+              <GitFork className="w-5 h-5" />
             </a>
             <a href="#" className="text-secondary-400 hover:text-primary-600 dark:hover:text-primary-400">
-              <Twitter className="w-5 h-5" />
+              <Globe className="w-5 h-5" />
             </a>
             <a href="#" className="text-secondary-400 hover:text-primary-600 dark:hover:text-primary-400">
-              <Linkedin className="w-5 h-5" />
+              <Briefcase className="w-5 h-5" />
             </a>
           </div>
         </div>

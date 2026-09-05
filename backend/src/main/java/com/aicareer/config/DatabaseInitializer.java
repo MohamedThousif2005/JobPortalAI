@@ -48,7 +48,7 @@ public class DatabaseInitializer implements CommandLineRunner {
         if (admin == null) {
             admin = new User();
             admin.setEmail("mohamedthousif2005@gmail.com");
-            admin.setPasswordHash(passwordEncoder.encode("Admin@123"));
+            admin.setPasswordHash(passwordEncoder.encode("123456"));
             admin.setFirstName("Super");
             admin.setLastName("Admin");
             admin.setPhone("1234567890");
@@ -73,27 +73,64 @@ public class DatabaseInitializer implements CommandLineRunner {
             userRepository.save(admin);
             log.info("Successfully seeded default Super Admin: mohamedthousif2005@gmail.com");
         } else {
-            boolean updated = false;
+            admin.setPasswordHash(passwordEncoder.encode("123456"));
+            admin.setEnabled(true);
+            admin.setIsActive(true);
+            admin.setIsBlocked(false);
+            admin.setApproved(true);
+
             if (admin.getRoles() == null || admin.getRoles().isEmpty()) {
                 Role superAdminRole = roleRepository.findByName("SUPER_ADMIN")
                         .orElseThrow(() -> new RuntimeException("SUPER_ADMIN role not found"));
                 Set<Role> roles = new HashSet<>();
                 roles.add(superAdminRole);
                 admin.setRoles(roles);
-                updated = true;
             }
             if (admin.getStatus() == null || !"APPROVED".equals(admin.getStatus().getName())) {
                 ApprovalStatus approvedStatus = approvalStatusRepository.findByName("APPROVED")
                         .orElseThrow(() -> new RuntimeException("APPROVED status not found"));
                 admin.setStatus(approvedStatus);
-                updated = true;
             }
-            if (updated) {
-                userRepository.save(admin);
-                log.info("Successfully updated existing Super Admin account with correct roles/status");
-            } else {
-                log.info("Super Admin already exists and is configured. Seeding skipped.");
+            userRepository.save(admin);
+            log.info("Successfully updated Super Admin account password to 123456 and verified status.");
+        }
+
+        // 4. Seed/Update user mdthousifextras@gmail.com
+        User user2 = userRepository.findByEmail("mdthousifextras@gmail.com").orElse(null);
+        ApprovalStatus approvedStatus = approvalStatusRepository.findByName("APPROVED").orElse(null);
+        if (user2 == null) {
+            user2 = new User();
+            user2.setEmail("mdthousifextras@gmail.com");
+            user2.setPasswordHash(passwordEncoder.encode("Password123!"));
+            user2.setFirstName("Md");
+            user2.setLastName("Thousif");
+            user2.setIsActive(true);
+            user2.setIsBlocked(false);
+            user2.setEnabled(true);
+            user2.setApproved(true);
+            user2.setStatus(approvedStatus);
+            user2.setCreatedAt(LocalDateTime.now());
+            user2.setUpdatedAt(LocalDateTime.now());
+
+            Role seekerRole = roleRepository.findByName("SEEKER").orElse(null);
+            if (seekerRole != null) {
+                Set<Role> r = new HashSet<>();
+                r.add(seekerRole);
+                user2.setRoles(r);
             }
+            userRepository.save(user2);
+            log.info("Successfully created user mdthousifextras@gmail.com with password Password123!");
+        } else {
+            user2.setPasswordHash(passwordEncoder.encode("Password123!"));
+            user2.setEnabled(true);
+            user2.setIsActive(true);
+            user2.setIsBlocked(false);
+            user2.setApproved(true);
+            if (approvedStatus != null) {
+                user2.setStatus(approvedStatus);
+            }
+            userRepository.save(user2);
+            log.info("Successfully updated password for mdthousifextras@gmail.com to Password123!");
         }
     }
 

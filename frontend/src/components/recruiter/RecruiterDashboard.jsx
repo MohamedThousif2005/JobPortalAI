@@ -2,8 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { 
   Briefcase, Users, Building, TrendingUp,
   Calendar, CheckCircle, Clock, AlertCircle,
-  BarChart3, Download, RefreshCw, Loader2, Sparkles
+  BarChart3, Download, RefreshCw, Loader2, Sparkles,
+  PlusCircle, ChevronRight, UserCheck, ArrowRight,
+  Search, ShieldCheck, Mail
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { jobService } from '../../services/jobService';
 import { applicationService } from '../../services/applicationService';
 import { companyService } from '../../services/companyService';
@@ -48,7 +51,7 @@ const RecruiterDashboard = () => {
         totalCompanies: companies.length || 0,
         pendingApplications: applications.content?.filter(a => a.status === 'APPLIED').length || 0,
         interviewsToday: 0,
-        hiringRate: 15
+        hiringRate: 18
       });
 
       setRecentApplications(applications.content || []);
@@ -61,209 +64,357 @@ const RecruiterDashboard = () => {
 
   const statCards = [
     {
-      title: 'Active Job Posts',
+      title: 'Active Openings',
       value: stats.totalJobs,
       icon: Briefcase,
-      color: 'bg-primary-50 text-primary-600 dark:bg-primary-950/20 dark:text-primary-400 border border-primary-100/50 dark:border-primary-900/30',
-      change: '+8%'
+      link: '/recruiter/jobs',
+      badge: 'Live Jobs'
     },
     {
-      title: 'Total Received Apps',
+      title: 'Total Applications',
       value: stats.totalApplications,
       icon: Users,
-      color: 'bg-blue-50 text-blue-600 dark:bg-blue-950/20 dark:text-blue-400 border border-blue-100/50 dark:border-blue-900/30',
-      change: '+12%'
+      link: '/recruiter/applicants',
+      badge: 'Received'
     },
     {
       title: 'Pending Review',
       value: stats.pendingApplications,
       icon: Clock,
-      color: 'bg-amber-50 text-amber-600 dark:bg-amber-950/20 dark:text-amber-400 border border-amber-100/50 dark:border-amber-900/30',
-      change: '-3%'
+      link: '/recruiter/applicants',
+      badge: 'Action Needed',
+      highlight: true
     },
     {
-      title: 'Conversion Rate',
+      title: 'Hiring Rate',
       value: stats.hiringRate + '%',
       icon: TrendingUp,
-      color: 'bg-purple-50 text-purple-600 dark:bg-purple-950/20 dark:text-purple-400 border border-purple-100/50 dark:border-purple-900/30',
-      change: '+5%'
+      link: '/recruiter/applicants',
+      badge: 'Conversion'
+    }
+  ];
+
+  const workflowTools = [
+    {
+      title: 'Post New Job',
+      desc: 'Create job descriptions and launch postings to candidates.',
+      icon: PlusCircle,
+      link: '/recruiter/jobs/post'
+    },
+    {
+      title: 'Manage Listings',
+      desc: 'Edit, update status, or close active role requisitions.',
+      icon: Briefcase,
+      link: '/recruiter/jobs'
+    },
+    {
+      title: 'Candidate Pool',
+      desc: 'Evaluate applicant profiles, resumes, and AI match scores.',
+      icon: Users,
+      link: '/recruiter/applicants'
+    },
+    {
+      title: 'Interview Scheduler',
+      desc: 'Organize candidate interview schedules and meeting links.',
+      icon: Calendar,
+      link: '/recruiter/interviews'
     }
   ];
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
+    <div className="seeker-portal min-h-screen pb-16">
       
-      {/* Alert status banner */}
-      {!isApproved && (
-        <div className={`p-4 rounded-2xl flex items-start gap-3 border shadow-sm ${
-          user?.status === 'REJECTED' 
-            ? 'bg-red-50 border-red-200 text-red-800 dark:bg-red-950/20 dark:border-red-900/40 dark:text-red-400' 
-            : 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/20 dark:border-amber-900/40 dark:text-amber-450'
-        }`}>
-          <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="font-bold text-sm">
-              {user?.status === 'REJECTED' ? 'Recruiter Profile Rejected' : 'Profile Pending Moderation'}
-            </p>
-            <p className="text-xs opacity-90 mt-1 leading-relaxed">
-              {user?.status === 'REJECTED' 
-                ? 'Your company verification failed. Access to job boards is disabled.' 
-                : 'Our moderation team is verifying your corporate credentials. Stats and features are locked until approved.'}
-            </p>
-          </div>
-        </div>
-      )}
+      {/* Soft Background Blobs */}
+      <div
+        className="absolute top-[-100px] right-[-100px] w-[500px] h-[500px] rounded-full pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(181,213,197,0.3) 0%, transparent 70%)' }}
+      />
+      <div
+        className="absolute top-[400px] left-[-100px] w-[400px] h-[400px] rounded-full pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(181,213,197,0.18) 0%, transparent 70%)' }}
+      />
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-secondary-200 dark:border-secondary-800">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-secondary-900 dark:text-white">
-            Recruiter Hub
-          </h1>
-          <p className="text-secondary-600 dark:text-secondary-400 mt-1">
-            Post target jobs and manage incoming applicant profiles.
-          </p>
-        </div>
-        <div className="flex items-center space-x-3 mt-4 md:mt-0">
-          <button
-            onClick={fetchDashboardData}
-            disabled={!isApproved}
-            className="btn-outline flex items-center space-x-2 py-2 px-4 text-xs font-semibold"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Refresh</span>
-          </button>
-          <button 
-            disabled={!isApproved}
-            className={`btn-primary flex items-center space-x-2 py-2 px-4 text-xs font-semibold disabled:opacity-50`}
-          >
-            <Briefcase className="w-3.5 h-3.5" />
-            <span>Post Job</span>
-          </button>
-        </div>
-      </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8 relative">
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {statCards.map((stat, index) => (
-          <div key={index} className="glass-morphism-card p-5">
-            <div className="flex items-center justify-between">
+        {/* ═══════════════════════════════════
+            MODERATION STATUS ALERT (IF ANY)
+        ═══════════════════════════════════ */}
+        {!isApproved && (
+          <div 
+            className="bento-card p-6 border animate-fade-slide"
+            style={{
+              background: user?.status === 'REJECTED' ? 'rgba(254, 226, 226, 0.6)' : 'rgba(254, 243, 199, 0.6)',
+              borderColor: user?.status === 'REJECTED' ? '#fca5a5' : '#fcd34d'
+            }}
+          >
+            <div className="flex items-start gap-4">
+              <div className={`p-2.5 rounded-xl ${user?.status === 'REJECTED' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}`}>
+                <AlertCircle className="w-6 h-6 flex-shrink-0" />
+              </div>
               <div>
-                <p className="text-[11px] text-secondary-500 dark:text-secondary-400 uppercase tracking-wider font-semibold">{stat.title}</p>
-                <p className="text-2xl font-extrabold text-secondary-900 dark:text-white mt-1">
-                  {stat.value}
+                <h3 className={`text-base font-bold ${user?.status === 'REJECTED' ? 'text-red-900' : 'text-amber-900'}`}>
+                  {user?.status === 'REJECTED' ? 'Recruiter Verification Failed' : 'Account Under Moderation'}
+                </h3>
+                <p className={`text-xs mt-1 leading-relaxed ${user?.status === 'REJECTED' ? 'text-red-700' : 'text-amber-800'}`}>
+                  {user?.status === 'REJECTED'
+                    ? 'Your corporate registration request was rejected by admin. Please contact support to review.'
+                    : 'Our moderation team is validating your recruiter credentials. Job posting and candidate tools will unlock upon admin approval.'}
                 </p>
               </div>
-              <div className={`p-3 rounded-xl ${stat.color} flex items-center justify-center`}>
-                <stat.icon className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="mt-4 flex items-center text-[10px] font-semibold text-secondary-500 dark:text-secondary-400">
-              <span className={stat.change.startsWith('+') ? 'text-green-500' : 'text-red-500'}>{stat.change}</span>
-              <span className="ml-1">vs last month</span>
             </div>
           </div>
-        ))}
-      </div>
+        )}
 
-      {/* Recent Applications Pane */}
-      <div className="glass-morphism-card p-6">
-        <h2 className="text-lg font-bold text-secondary-900 dark:text-white mb-6">
-          Recent Applicants
-        </h2>
-        <div className="overflow-x-auto scrollbar-hide">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-secondary-100 dark:border-secondary-800 text-[11px] uppercase tracking-wider font-bold text-secondary-400 dark:text-secondary-500">
-                <th className="pb-3 pr-4">Candidate</th>
-                <th className="pb-3 px-4">Job Title</th>
-                <th className="pb-3 px-4">Status</th>
-                <th className="pb-3 px-4">Match Strength</th>
-                <th className="pb-3 px-4">Applied On</th>
-                <th className="pb-3 pl-4 text-center">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-secondary-100/50 dark:divide-secondary-800/40">
-              {loading ? (
-                <tr>
-                  <td colSpan="6" className="text-center py-12">
-                    <Loader2 className="w-8 h-8 animate-spin text-primary-500 mx-auto" />
-                  </td>
-                </tr>
-              ) : recentApplications.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="text-center py-12 text-sm text-secondary-500">
-                    No applications submitted yet.
-                  </td>
-                </tr>
-              ) : (
-                recentApplications.slice(0, 8).map((app) => (
-                  <tr key={app.id} className="hover:bg-secondary-50/40 dark:hover:bg-secondary-900/20 transition-all duration-150">
-                    <td className="py-4 pr-4">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-8 h-8 rounded-full bg-primary-50 dark:bg-primary-950/20 border border-primary-100/50 dark:border-primary-900/30 flex items-center justify-center text-primary-650 dark:text-primary-400 font-bold text-xs">
-                          {app.userName?.[0] || 'U'}
-                        </div>
-                        <span className="font-bold text-secondary-900 dark:text-white text-sm">
-                          {app.userName}
-                        </span>
+        {/* ═══════════════════════════════════
+            HERO HEADER
+        ═══════════════════════════════════ */}
+        <div className="bento-card p-8 md:p-10 animate-fade-slide" style={{ animationDelay: '0ms' }}>
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div>
+              <div
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wider mb-4"
+                style={{ background: 'rgba(181,213,197,0.4)', color: 'var(--pista-deep)' }}
+              >
+                <Building className="w-4 h-4" />
+                RECRUITER PORTAL
+              </div>
+
+              <h1
+                className="text-4xl md:text-5xl font-bold tracking-tight text-[#1A1A1A]"
+                style={{ fontFamily: "'DM Serif Display', serif" }}
+              >
+                Recruiter Hub
+              </h1>
+
+              <p className="text-base text-[#4A4A4A] mt-2 max-w-2xl leading-relaxed">
+                Publish high-visibility position requisitions, review candidate match scores, and streamline your recruitment pipeline.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 self-start md:self-auto">
+              <button
+                onClick={fetchDashboardData}
+                className="btn-pista-outline text-xs font-semibold py-2.5 px-4 flex items-center gap-2"
+                disabled={loading || !isApproved}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                <span>Refresh Hub</span>
+              </button>
+
+              <Link
+                to="/recruiter/jobs/post"
+                className={`btn-forest text-xs font-semibold py-2.5 px-5 flex items-center gap-2 ${!isApproved ? 'opacity-50 pointer-events-none' : ''}`}
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>Post New Job</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* ═══════════════════════════════════
+            STAT METRICS GRID
+        ═══════════════════════════════════ */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+          {statCards.map((stat, i) => (
+            <Link
+              key={stat.title}
+              to={stat.link}
+              className="bento-card p-6 animate-fade-slide hover:scale-[1.02] transition-transform duration-200 block"
+              style={{ animationDelay: `${i * 60}ms` }}
+            >
+              <div className="flex flex-col justify-between h-full space-y-4">
+                <div className="flex items-center justify-between">
+                  <div
+                    className="w-11 h-11 rounded-xl flex items-center justify-center"
+                    style={{
+                      background: stat.highlight ? 'rgba(217, 119, 6, 0.15)' : 'rgba(181, 213, 197, 0.3)',
+                      color: stat.highlight ? '#b45309' : 'var(--forest-green)'
+                    }}
+                  >
+                    <stat.icon className="w-5 h-5" />
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#E0EDE6] text-[#2D5A3D]">
+                    {stat.badge}
+                  </span>
+                </div>
+
+                <div>
+                  <p
+                    className="text-3xl md:text-4xl font-extrabold text-[#1A1A1A]"
+                    style={{ fontFamily: "'DM Serif Display', serif" }}
+                  >
+                    {loading ? '...' : stat.value}
+                  </p>
+                  <p className="text-xs text-[#4A4A4A] font-semibold mt-1">
+                    {stat.title}
+                  </p>
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        {/* ═══════════════════════════════════
+            RECRUITMENT WORKFLOW MODULES
+        ═══════════════════════════════════ */}
+        <div>
+          <div className="flex items-center justify-between mb-6 pb-2 border-b" style={{ borderColor: '#E0EDE6' }}>
+            <h2
+              className="text-2xl font-bold text-[#1A1A1A]"
+              style={{ fontFamily: "'DM Serif Display', serif" }}
+            >
+              Recruitment Suite
+            </h2>
+            <span className="text-xs text-[#4A4A4A] font-medium">Core Workflows</span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            {workflowTools.map((tool, i) => {
+              const Icon = tool.icon;
+              return (
+                <Link
+                  key={tool.title}
+                  to={isApproved ? tool.link : '#'}
+                  className={`ai-tool-card flex flex-col justify-between h-52 animate-fade-slide ${!isApproved ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  style={{ animationDelay: `${i * 70}ms` }}
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <div
+                        className="w-11 h-11 rounded-xl flex items-center justify-center"
+                        style={{ background: '#F7F9F7', border: '1px solid #E0EDE6' }}
+                      >
+                        <Icon className="w-5 h-5 text-[#4A4A4A]" />
                       </div>
-                    </td>
-                    <td className="py-4 px-4 text-secondary-650 dark:text-secondary-300 text-sm font-medium">
-                      {app.jobTitle}
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className={`badge ${
-                        app.status === 'APPLIED' ? 'badge-info' :
-                        app.status === 'INTERVIEW_SCHEDULED' ? 'badge-warning' :
-                        app.status === 'HIRED' ? 'badge-success' :
-                        app.status === 'REJECTED' ? 'badge-danger' :
-                        'badge-gray'
-                      }`}>
-                        {app.status?.replace('_', ' ')}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      {app.matchScore ? (
-                        <div className="flex items-center space-x-1.5">
-                          <Sparkles className="w-3.5 h-3.5 text-primary-500" />
-                          <span className={`font-extrabold text-sm ${
-                            app.matchScore >= 80 ? 'text-green-600 dark:text-green-400' :
-                            app.matchScore >= 60 ? 'text-amber-600 dark:text-amber-450' :
-                            'text-red-650 dark:text-red-400'
-                          }`}>
-                            {app.matchScore}%
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-secondary-400 text-xs">N/A</span>
-                      )}
-                    </td>
-                    <td className="py-4 px-4 text-secondary-400 text-xs font-semibold">
-                      {new Date(app.appliedAt).toLocaleDateString()}
-                    </td>
-                    <td className="py-4 pl-4">
-                      <div className="flex items-center justify-center space-x-2">
-                        <button 
-                          disabled={!isApproved}
-                          className="btn-primary py-1 px-3 text-xs font-bold disabled:opacity-50"
-                        >
-                          Review
-                        </button>
-                        <button 
-                          disabled={!isApproved}
-                          className="btn-outline py-1 px-3 text-xs font-bold disabled:opacity-50"
-                        >
-                          Schedule
-                        </button>
-                      </div>
+                    </div>
+
+                    <h3
+                      className="text-lg font-bold text-[#1A1A1A]"
+                      style={{ fontFamily: "'DM Serif Display', serif" }}
+                    >
+                      {tool.title}
+                    </h3>
+                    <p className="text-xs text-[#4A4A4A] mt-2 leading-relaxed">
+                      {tool.desc}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center text-xs font-semibold mt-4" style={{ color: 'var(--forest-green)' }}>
+                    <span>Launch Action</span>
+                    <ChevronRight className="w-3.5 h-3.5 ml-1" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ═══════════════════════════════════
+            RECENT APPLICANTS TABLE
+        ═══════════════════════════════════ */}
+        <div className="bento-card p-6 md:p-8 animate-fade-slide" style={{ animationDelay: '300ms' }}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b" style={{ borderColor: '#E0EDE6' }}>
+            <div>
+              <h2
+                className="text-2xl font-bold text-[#1A1A1A]"
+                style={{ fontFamily: "'DM Serif Display', serif" }}
+              >
+                Recent Candidate Submissions
+              </h2>
+              <p className="text-xs text-[#4A4A4A] mt-1">Review incoming applicant submissions across active job requisitions.</p>
+            </div>
+
+            <Link
+              to="/recruiter/applicants"
+              className="btn-pista-outline text-xs font-semibold py-2 px-4 flex items-center gap-1.5 self-start sm:self-auto"
+            >
+              <span>View All Applicants</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b text-xs uppercase tracking-wider font-bold text-[#4A4A4A]" style={{ borderColor: '#E0EDE6' }}>
+                  <th className="pb-3.5 pr-4">Candidate</th>
+                  <th className="pb-3.5 px-4">Applied Position</th>
+                  <th className="pb-3.5 px-4">Match Score</th>
+                  <th className="pb-3.5 px-4">Status</th>
+                  <th className="pb-3.5 px-4">Applied Date</th>
+                  <th className="pb-3.5 pl-4 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y" style={{ borderColor: '#E0EDE6' }}>
+                {loading ? (
+                  <tr>
+                    <td colSpan="6" className="text-center py-12">
+                      <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#2D5A3D]" />
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : recentApplications.length === 0 ? (
+                  <tr>
+                    <td colSpan="6" className="text-center py-12 text-sm text-[#4A4A4A]">
+                      No active job applications submitted yet.
+                    </td>
+                  </tr>
+                ) : (
+                  recentApplications.slice(0, 8).map((app) => (
+                    <tr key={app.id} className="hover:bg-white/60 transition-colors">
+                      <td className="py-4 pr-4">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className="w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center"
+                            style={{ background: 'rgba(181,213,197,0.4)', color: 'var(--forest-green)' }}
+                          >
+                            {app.userName?.[0]?.toUpperCase() || 'C'}
+                          </div>
+                          <span className="font-bold text-[#1A1A1A] text-sm">
+                            {app.userName || 'Candidate'}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-4 px-4 text-[#1A1A1A] text-sm font-semibold">
+                        {app.jobTitle || 'Requisition'}
+                      </td>
+                      <td className="py-4 px-4">
+                        {app.matchScore ? (
+                          <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E0EDE6] text-[#2D5A3D] text-xs font-extrabold">
+                            <Sparkles className="w-3 h-3" />
+                            <span>{app.matchScore}%</span>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-[#4A4A4A]">Evaluating</span>
+                        )}
+                      </td>
+                      <td className="py-4 px-4">
+                        <span className="badge-light-green text-xs font-semibold">
+                          {app.status?.replace('_', ' ') || 'APPLIED'}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4 text-[#4A4A4A] text-xs font-semibold">
+                        {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : 'Recent'}
+                      </td>
+                      <td className="py-4 pl-4 text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <Link
+                            to="/recruiter/applicants"
+                            className="btn-forest py-1.5 px-3 text-xs font-semibold inline-flex items-center gap-1"
+                          >
+                            <UserCheck className="w-3.5 h-3.5" />
+                            <span>Review</span>
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
+
       </div>
     </div>
   );

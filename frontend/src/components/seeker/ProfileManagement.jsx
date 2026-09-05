@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { userService } from '../../services/userService';
 import {
   User, Mail, Phone, MapPin, Briefcase,
-  Edit, Save, X, Camera, Linkedin, Github,
+  Edit, Save, X, Camera, Globe, GitFork,
   Award, GraduationCap, Code, Upload,
   RefreshCw, CheckCircle, AlertCircle
 } from 'lucide-react';
@@ -167,12 +167,12 @@ const ProfileManagement = () => {
             <div className="flex space-x-3 mt-3">
               {profile.linkedinUrl && (
                 <a href={profile.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-[#4A4A4A] hover:text-[#2D5A3D]">
-                  <Linkedin className="w-4 h-4" />
+                  <Globe className="w-4 h-4" />
                 </a>
               )}
               {profile.githubUrl && (
                 <a href={profile.githubUrl} target="_blank" rel="noopener noreferrer" className="text-[#4A4A4A] hover:text-[#2D5A3D]">
-                  <Github className="w-4 h-4" />
+                  <GitFork className="w-4 h-4" />
                 </a>
               )}
             </div>
